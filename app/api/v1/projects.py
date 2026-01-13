@@ -284,6 +284,10 @@ async def update_project(
     
     # ✅ BROADCAST WEBSOCKET EVENT
     manager = get_connection_manager()
+    logger.info(f"📡 Broadcasting project:updated to project {project_id}")
+    logger.info(f"📡 Active rooms: {list(manager.project_rooms.keys())}")
+    logger.info(f"📡 Connections in this room: {len(manager.project_rooms.get(project_id, []))}")
+
     await manager.broadcast_to_project(
         project_id,
         {
@@ -297,6 +301,7 @@ async def update_project(
             }
         }
     )
+    logger.info(f"✅ Broadcast complete for project {project_id}")
     
     return {"project": format_project(updated_project, mongo_user_id)}
 

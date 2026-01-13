@@ -48,8 +48,8 @@ def format_member(member: dict) -> dict:
         "email": member["email"],
         "userId": member.get("userId"),
         "role": member["role"],
-        "invitedAt": member["invitedAt"],
-        "invitedBy": member["invitedBy"],
+        "invitedAt": member.get("invitedAt"),
+        "invitedBy": member.get("invitedBy"),  # ← Changed from member["invitedBy"]
         "acceptedAt": member.get("acceptedAt"),
         "status": member.get("status", "pending"),
         "invitationId": member.get("invitationId"),
@@ -225,14 +225,32 @@ async def add_project_member(
     logger.info(f"✅ Member invited: {member_data.email}")
     
     # ✅ BROADCAST WEBSOCKET EVENT
+    # manager = get_connection_manager()
+    # await manager.broadcast_to_project(
+    #     project_id,
+    #     {
+    #         "type": "member:added",
+    #         "data": {
+    #             "projectId": project_id,
+    #             "member": format_member(new_member),
+    #             "invitedBy": user.email
+    #         }
+    #     }
+    # )
+
     manager = get_connection_manager()
+    formatted_member = format_member(new_member)
+    # Convert datetime objects to ISO strings for JSON serialization
+    formatted_member["invitedAt"] = formatted_member["invitedAt"].isoformat() if formatted_member.get("invitedAt") else None
+    formatted_member["acceptedAt"] = formatted_member["acceptedAt"].isoformat() if formatted_member.get("acceptedAt") else None
+
     await manager.broadcast_to_project(
         project_id,
         {
             "type": "member:added",
             "data": {
                 "projectId": project_id,
-                "member": format_member(new_member),
+                "member": formatted_member,
                 "invitedBy": user.email
             }
         }

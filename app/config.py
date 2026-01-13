@@ -82,6 +82,12 @@ class Settings(BaseSettings):
                 "https://*.vercel.app",
             ])
         
+        # LOCAL DEVELOPMENT - explicitly add again to be safe
+        if env == "local":
+            origins.extend([
+                "http://localhost:3000",
+                "http://localhost:3001",
+            ])
         # Custom CORS origins from env var (allows override)
         custom_origins = os.getenv("CORS_ORIGINS", "")
         if custom_origins:

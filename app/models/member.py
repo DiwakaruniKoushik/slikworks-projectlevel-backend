@@ -23,8 +23,8 @@ class AddMemberRequest(MemberBase):
 class Member(MemberBase):
     """Response model for a member"""
     userId: Optional[str] = None
-    invitedAt: datetime
-    invitedBy: str
+    invitedAt: Optional[datetime] = None
+    invitedBy: Optional[str] = None
     acceptedAt: Optional[datetime] = None
     status: Literal['pending', 'accepted', 'rejected']
     invitationId: Optional[str] = None

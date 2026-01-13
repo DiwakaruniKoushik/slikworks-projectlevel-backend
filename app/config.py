@@ -80,6 +80,7 @@ class Settings(BaseSettings):
                 "https://slikworks-frontend.vercel.app",
                 "https://slikworks-frontend-git-develop-*.vercel.app",
                 "https://*.vercel.app",
+                "https://slikworks-frontend-bfq2pxqf8-safe-link-innovations.vercel.app"
             ])
         
         # LOCAL DEVELOPMENT - explicitly add again to be safe

@@ -734,12 +734,6 @@ This project is licensed under the MIT License.
 - **FMEA Backend:** [FMEA_backend](https://github.com/your-org/FMEA_backend)
 - **FMEDA Backend:** [slikworks-fmeda-backend](https://github.com/your-org/slikworks-fmeda-backend)
 
-## 📞 Support
 
-For issues and questions:
-- Create an issue in the GitHub repository
-- Contact the development team
-
----
 
 **Built by the SafeLink Innovations Team**

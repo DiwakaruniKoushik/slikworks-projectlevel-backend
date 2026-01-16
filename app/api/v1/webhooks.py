@@ -53,6 +53,7 @@ async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
     
     return {"success": True, "message": "FMEA update broadcasted"}
 
+
 @router.post("/fmeda-updated")
 async def fmeda_updated_webhook(data: FMEDAUpdatedWebhook):
     """

@@ -122,7 +122,7 @@ class ConnectionManager:
         # Clean up failed connections
         for connection in failed_connections:
             self.disconnect(connection)
-        
+
         successful_count = len(connections) - len(failed_connections) - (1 if exclude else 0)
         logger.info(f"📤 Broadcasted to {successful_count} connections in project {project_id}")
     

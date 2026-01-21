@@ -136,6 +136,8 @@ async def get_mongo_user_id(supabase_user: SupabaseUser, db) -> str:
         "email": supabase_user.email,
         "createdAt": datetime.utcnow(),
         "updatedAt": datetime.utcnow(),
+        "privacyPolicyAccepted": False,
+        "privacyPolicyAcceptedAt": None,
     }
     
     result = await db.users.insert_one(new_user)

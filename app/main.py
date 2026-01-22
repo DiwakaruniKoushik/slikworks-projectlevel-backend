@@ -55,6 +55,7 @@ app.add_middleware(
         "http://127.0.0.1:3001",
         "https://slikworks.app",
         "https://www.slikworks.app",
+        "https://slikworks-frontend.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],

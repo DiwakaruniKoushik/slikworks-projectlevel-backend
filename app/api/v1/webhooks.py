@@ -28,6 +28,19 @@ class FMEDAUpdatedWebhook(BaseModel):
     fmedaId: str
     updatedBy: str
 
+class HAZOPUpdatedWebhook(BaseModel):
+    """Request model for HAZOP update webhook"""
+    projectId: str
+    updatedBy: str
+    updateType: Literal[
+        "architecture",
+        "functions",
+        "guidewords", 
+        "hazards",
+        "mapping",
+        "semantic_match"
+    ]
+
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
     """
@@ -79,3 +92,33 @@ async def fmeda_updated_webhook(data: FMEDAUpdatedWebhook):
     logger.info(f"✅ Broadcast fmeda:updated to project {data.projectId}")
     
     return {"success": True, "message": "FMEDA update broadcasted"}
+
+# ✅ NEW: HAZOP Webhook Endpoint
+@router.post("/hazop-updated")
+async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
+    """
+    Webhook called by HAZOP backend after HAZOP data is updated
+    Broadcasts WebSocket event to all users viewing the project
+    """
+    logger.info(
+        f"📡 Webhook: HAZOP updated for project {data.projectId} "
+        f"by {data.updatedBy}, type: {data.updateType}"
+    )
+    
+    manager = get_connection_manager()
+    
+    await manager.broadcast_to_project(
+        data.projectId,
+        {
+            "type": "hazop:updated",
+            "data": {
+                "projectId": data.projectId,
+                "updatedBy": data.updatedBy,
+                "updateType": data.updateType
+            }
+        }
+    )
+    
+    logger.info(f"✅ Broadcast hazop:updated to project {data.projectId}")
+    
+    return {"success": True, "message": "HAZOP update broadcasted"}

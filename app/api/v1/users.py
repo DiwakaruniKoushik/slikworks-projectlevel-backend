@@ -44,17 +44,30 @@ async def get_current_user_profile(
 ):
     """
     Get current authenticated user's profile
+    Auto-creates user in MongoDB if not exists
     """
     try:
         # Find user by Supabase ID
         user = await db.users.find_one({"supabaseId": current_user.id})
         
+        # ✅ AUTO-CREATE if not found (for new users)
         if not user:
-            logger.error(f"❌ User not found in MongoDB: {current_user.id}")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
-            )
+            logger.info(f"👤 Creating new MongoDB user for: {current_user.email}")
+            
+            new_user = {
+                "supabaseId": current_user.id,
+                "email": current_user.email,
+                "createdAt": datetime.utcnow(),
+                "updatedAt": datetime.utcnow(),
+                "privacyPolicyAccepted": False,
+                "privacyPolicyAcceptedAt": None,
+            }
+            
+            result = await db.users.insert_one(new_user)
+            logger.info(f"✅ New MongoDB user created: {result.inserted_id}")
+            
+            # Fetch the newly created user
+            user = await db.users.find_one({"_id": result.inserted_id})
         
         return UserResponse(
             id=str(user["_id"]),
@@ -66,6 +79,8 @@ async def get_current_user_profile(
             updatedAt=user["updatedAt"].isoformat(),
         )
     
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"❌ Error fetching user profile: {e}")
         raise HTTPException(

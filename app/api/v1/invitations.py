@@ -199,3 +199,50 @@ async def reject_invitation(
         "success": True,
         "message": "Invitation rejected"
     }
+
+# app/api/v1/invitations.py (ADD THIS ENDPOINT)
+
+@router.get("")
+async def get_pending_invitations(
+    user: Annotated[SupabaseUser, Depends(verify_supabase_token)]
+):
+    """
+    Get all pending invitations for the current user
+    """
+    logger.info(f"🔵 GET /invitations - User: {user.email}")
+    
+    db = get_database()
+    
+    # Find all pending invitations for this user's email
+    cursor = db.invitations.find({
+        "email": user.email,
+        "status": "pending"
+    }).sort("createdAt", -1)  # Most recent first
+    
+    invitations = await cursor.to_list(length=100)
+    
+    # Format invitations for frontend
+    formatted_invitations = []
+    for invitation in invitations:
+        # Check if expired
+        is_expired = datetime.utcnow() > invitation.get("expiresAt", datetime.utcnow())
+        
+        if not is_expired:
+            formatted_invitations.append({
+                "_id": str(invitation["_id"]),
+                "invitationId": invitation["invitationId"],
+                "projectId": invitation["projectId"],
+                "projectName": invitation["projectName"],
+                "inviterName": invitation["inviterName"],
+                "inviterEmail": invitation["inviterEmail"],
+                "role": invitation["role"],
+                "createdAt": invitation["createdAt"].isoformat(),
+                "expiresAt": invitation["expiresAt"].isoformat(),
+                "status": invitation["status"]
+            })
+    
+    logger.info(f"✅ Found {len(formatted_invitations)} pending invitations for {user.email}")
+    
+    return {
+        "invitations": formatted_invitations
+    }

@@ -6,8 +6,7 @@ Allows other backends (FMEA, FMEDA) to trigger WebSocket broadcasts
 """
 
 import logging
-from typing import Literal
-
+from typing import Literal, Optional
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel  
 
@@ -34,12 +33,12 @@ class HAZOPUpdatedWebhook(BaseModel):
     updatedBy: str
     updateType: Literal[
         "architecture",
-        "functions",
-        "guidewords", 
-        "hazards",
-        "mapping",
-        "semantic_match"
+        "data_setup",      # ✅ CHANGED: Unified type for functions/guidewords/hazards
+        "worksheet",
+        "general"
     ]
+    hazopId: Optional[str] = None  # ✅ ADDED: Optional HAZOP ID
+
 
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
@@ -93,7 +92,6 @@ async def fmeda_updated_webhook(data: FMEDAUpdatedWebhook):
     
     return {"success": True, "message": "FMEDA update broadcasted"}
 
-# ✅ NEW: HAZOP Webhook Endpoint
 @router.post("/hazop-updated")
 async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
     """
@@ -102,11 +100,12 @@ async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
     """
     logger.info(
         f"📡 Webhook: HAZOP updated for project {data.projectId} "
-        f"by {data.updatedBy}, type: {data.updateType}"
+        f"by {data.updatedBy}, type: {data.updateType}, hazopId: {data.hazopId}"
     )
     
     manager = get_connection_manager()
     
+    # ✅ UPDATED: Include hazopId in broadcast data
     await manager.broadcast_to_project(
         data.projectId,
         {
@@ -114,7 +113,8 @@ async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
             "data": {
                 "projectId": data.projectId,
                 "updatedBy": data.updatedBy,
-                "updateType": data.updateType
+                "updateType": data.updateType,
+                "hazopId": data.hazopId  # ✅ ADDED
             }
         }
     )

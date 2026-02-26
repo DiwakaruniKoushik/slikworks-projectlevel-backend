@@ -6,7 +6,7 @@ Allows other backends (FMEA, FMEDA) to trigger WebSocket broadcasts
 """
 
 import logging
-from typing import Literal, Optional
+from typing import Literal, Optional, List
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel  
 
@@ -38,7 +38,10 @@ class HAZOPUpdatedWebhook(BaseModel):
         "general"
     ]
     hazopId: Optional[str] = None  # ✅ ADDED: Optional HAZOP ID
-
+    changeType: Optional[str] = None
+    affectedMappings: Optional[List[str]] = None
+    emptyMappings: Optional[List[str]] = None
+    affectedCombos: Optional[List[dict]] = None
 
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
@@ -100,22 +103,35 @@ async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
     """
     logger.info(
         f"📡 Webhook: HAZOP updated for project {data.projectId} "
-        f"by {data.updatedBy}, type: {data.updateType}, hazopId: {data.hazopId}"
+        f"by {data.updatedBy}, type: {data.updateType}, hazopId: {data.hazopId}, "
+        f"changeType: {data.changeType}"  # ✅ Log it
     )
     
     manager = get_connection_manager()
     
-    # ✅ UPDATED: Include hazopId in broadcast data
+    # ✅ FORWARD ALL FIELDS including metadata
+    broadcast_data = {
+        "projectId": data.projectId,
+        "updatedBy": data.updatedBy,
+        "updateType": data.updateType,
+        "hazopId": data.hazopId,
+    }
+    
+    # ✅ Add optional metadata fields if present
+    if data.changeType:
+        broadcast_data["changeType"] = data.changeType
+    if data.affectedMappings:
+        broadcast_data["affectedMappings"] = data.affectedMappings
+    if data.emptyMappings:
+        broadcast_data["emptyMappings"] = data.emptyMappings
+    if data.affectedCombos:
+        broadcast_data["affectedCombos"] = data.affectedCombos
+    
     await manager.broadcast_to_project(
         data.projectId,
         {
             "type": "hazop:updated",
-            "data": {
-                "projectId": data.projectId,
-                "updatedBy": data.updatedBy,
-                "updateType": data.updateType,
-                "hazopId": data.hazopId  # ✅ ADDED
-            }
+            "data": broadcast_data  # ✅ Now includes all metadata
         }
     )
     

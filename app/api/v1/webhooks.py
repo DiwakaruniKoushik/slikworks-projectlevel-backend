@@ -1,4 +1,4 @@
-#app/api/v1/webhooks.py
+# app/api/v1/webhooks.py
 
 """
 Webhook Endpoints
@@ -29,112 +29,103 @@ class FMEDAUpdatedWebhook(BaseModel):
 
 class HAZOPUpdatedWebhook(BaseModel):
     """Request model for HAZOP update webhook"""
-    projectId: str
-    updatedBy: str
-    updateType: Literal[
-        "architecture",
-        "data_setup",      # ✅ CHANGED: Unified type for functions/guidewords/hazards
-        "worksheet",
-        "general"
-    ]
-    hazopId: Optional[str] = None  # ✅ ADDED: Optional HAZOP ID
-    changeType: Optional[str] = None
-    affectedMappings: Optional[List[str]] = None
-    emptyMappings: Optional[List[str]] = None
-    affectedCombos: Optional[List[dict]] = None
+    projectId:        str
+    updatedBy:        str
+    updateType:       Literal["architecture", "data_setup", "worksheet", "general"]
+    hazopId:          Optional[str]        = None
+    changeType:       Optional[str]        = None
+    affectedMappings: Optional[List[str]]  = None
+    emptyMappings:    Optional[List[str]]  = None
+    affectedCombos:   Optional[List[dict]] = None
+    functionIds:      Optional[List[str]]  = None   # ✅ function_add
+    functionId:       Optional[str]        = None   # ✅ function_edit
+    hazardId:         Optional[str]        = None   # ✅ hazard_edit / hazard_delete
+    oldHazardId:      Optional[str]        = None   # ✅ hazard_id_rename
+    newHazardId:      Optional[str]        = None   # ✅ hazard_id_rename
+
 
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
-    """
-    Webhook called by FMEA backend after FMEA data is updated
-    Broadcasts WebSocket event to all users viewing the project
-    """
     logger.info(f"📡 Webhook: FMEA updated for project {data.projectId} by {data.updatedBy}")
-
     manager = get_connection_manager()
-
     await manager.broadcast_to_project(
         data.projectId,
         {
-            "type":"fmea:updated",
+            "type": "fmea:updated",
             "data": {
                 "projectId": data.projectId,
-                "updatedBy": data.updatedBy
-            }
-        }
+                "updatedBy": data.updatedBy,
+            },
+        },
     )
-
     logger.info(f"✅ Broadcast fmea:updated to project {data.projectId}")
-    
     return {"success": True, "message": "FMEA update broadcasted"}
 
 
 @router.post("/fmeda-updated")
 async def fmeda_updated_webhook(data: FMEDAUpdatedWebhook):
-    """
-    Webhook called by FMEDA backend after FMEDA data is updated
-    Broadcasts WebSocket event to all users viewing the project
-    """
     logger.info(f"📡 Webhook: FMEDA {data.fmedaId} updated for project {data.projectId} by {data.updatedBy}")
-    
     manager = get_connection_manager()
-    
     await manager.broadcast_to_project(
         data.projectId,
         {
             "type": "fmeda:updated",
             "data": {
                 "projectId": data.projectId,
-                "fmedaId": data.fmedaId,
-                "updatedBy": data.updatedBy
-            }
-        }
+                "fmedaId":   data.fmedaId,
+                "updatedBy": data.updatedBy,
+            },
+        },
     )
-    
     logger.info(f"✅ Broadcast fmeda:updated to project {data.projectId}")
-    
     return {"success": True, "message": "FMEDA update broadcasted"}
+
 
 @router.post("/hazop-updated")
 async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
-    """
-    Webhook called by HAZOP backend after HAZOP data is updated
-    Broadcasts WebSocket event to all users viewing the project
-    """
     logger.info(
         f"📡 Webhook: HAZOP updated for project {data.projectId} "
         f"by {data.updatedBy}, type: {data.updateType}, hazopId: {data.hazopId}, "
-        f"changeType: {data.changeType}"  # ✅ Log it
+        f"changeType: {data.changeType}"
     )
-    
+
     manager = get_connection_manager()
-    
-    # ✅ FORWARD ALL FIELDS including metadata
-    broadcast_data = {
-        "projectId": data.projectId,
-        "updatedBy": data.updatedBy,
+
+    # Start with the always-present fields
+    broadcast_data: dict = {
+        "projectId":  data.projectId,
+        "updatedBy":  data.updatedBy,
         "updateType": data.updateType,
-        "hazopId": data.hazopId,
+        "hazopId":    data.hazopId,
     }
-    
-    # ✅ Add optional metadata fields if present
-    if data.changeType:
-        broadcast_data["changeType"] = data.changeType
-    if data.affectedMappings:
-        broadcast_data["affectedMappings"] = data.affectedMappings
-    if data.emptyMappings:
-        broadcast_data["emptyMappings"] = data.emptyMappings
-    if data.affectedCombos:
-        broadcast_data["affectedCombos"] = data.affectedCombos
-    
+
+    # ✅ Forward every optional metadata field if the sender included it.
+    # Previously only changeType/affectedMappings/emptyMappings/affectedCombos
+    # were forwarded — oldHazardId, newHazardId, hazardId, functionIds, functionId
+    # were silently dropped because they weren't on the model or the builder.
+    optional_fields = [
+        "changeType",
+        "affectedMappings",
+        "emptyMappings",
+        "affectedCombos",
+        "functionIds",       # function_add
+        "functionId",        # function_edit
+        "hazardId",          # hazard_edit / hazard_delete
+        "oldHazardId",       # hazard_id_rename  ← was missing
+        "newHazardId",       # hazard_id_rename  ← was missing
+    ]
+    for field in optional_fields:
+        value = getattr(data, field, None)
+        if value is not None:
+            broadcast_data[field] = value
+
     await manager.broadcast_to_project(
         data.projectId,
         {
             "type": "hazop:updated",
-            "data": broadcast_data  # ✅ Now includes all metadata
-        }
+            "data": broadcast_data,
+        },
     )
-    
+
     logger.info(f"✅ Broadcast hazop:updated to project {data.projectId}")
-    
     return {"success": True, "message": "HAZOP update broadcasted"}

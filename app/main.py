@@ -28,13 +28,13 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown events"""
-    logger.info("🚀 Collaboration Backend starting up...")
+    logger.info("Collaboration Backend starting up...")
     await connect_to_mongo()
-    logger.info("✅ MongoDB connected")
+    logger.info("MongoDB connected")
     yield
-    logger.info("👋 Collaboration Backend shutting down...")
+    logger.info("Collaboration Backend shutting down...")
     await close_mongo_connection()
-    logger.info("✅ MongoDB disconnected")
+    logger.info("MongoDB disconnected")
 
 
 app = FastAPI(

@@ -115,7 +115,7 @@ class Settings(BaseSettings):
         
         # Log configuration on startup
         env = self.RAILWAY_ENVIRONMENT or self.ENVIRONMENT
-        print(f"🔧 Collaboration Backend Configuration:")
+        print("Collaboration Backend Configuration:")
         print(f"   Environment: {env}")
         print(f"   MongoDB URI: {self._mask_uri(self.MONGODB_URI)}")
         print(f"   Database: {self.MONGODB_DATABASE}")

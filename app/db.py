@@ -23,7 +23,7 @@ async def connect_to_mongo():
     global mongo_client, database
     
     try:
-        logger.info(f"🔌 Connecting to MongoDB: {settings._mask_uri(settings.MONGODB_URI)}")
+        logger.info(f"Connecting to MongoDB: {settings._mask_uri(settings.MONGODB_URI)}")
         
         mongo_client = AsyncIOMotorClient(
             settings.MONGODB_URI,
@@ -37,10 +37,10 @@ async def connect_to_mongo():
         
         database = mongo_client[settings.MONGODB_DATABASE]
         
-        logger.info(f"✅ Connected to MongoDB database: {settings.MONGODB_DATABASE}")
+        logger.info(f"Connected to MongoDB database: {settings.MONGODB_DATABASE}")
         
     except Exception as e:
-        logger.error(f"❌ Failed to connect to MongoDB: {e}")
+        logger.error(f"Failed to connect to MongoDB: {e}")
         raise
 
 
@@ -51,9 +51,9 @@ async def close_mongo_connection():
     global mongo_client
     
     if mongo_client:
-        logger.info("👋 Closing MongoDB connection...")
+        logger.info("Closing MongoDB connection...")
         mongo_client.close()
-        logger.info("✅ MongoDB connection closed")
+        logger.info("MongoDB connection closed")
 
 
 def get_database() -> AsyncIOMotorDatabase:

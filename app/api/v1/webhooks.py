@@ -43,6 +43,20 @@ class HAZOPUpdatedWebhook(BaseModel):
     emptyMappings: Optional[List[str]] = None
     affectedCombos: Optional[List[dict]] = None
 
+class STPAUpdatedWebhook(BaseModel):
+    """Request model for STPA update webhook"""
+    projectId: str
+    updatedBy: str
+    updateType: Literal[
+        "lhc",
+        "architecture",
+        "uca",
+        "cause",
+        "general",
+    ]
+    analysisId: Optional[str] = None
+
+
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
     """
@@ -138,3 +152,34 @@ async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
     logger.info(f"✅ Broadcast hazop:updated to project {data.projectId}")
     
     return {"success": True, "message": "HAZOP update broadcasted"}
+
+
+@router.post("/stpa-updated")
+async def stpa_updated_webhook(data: STPAUpdatedWebhook):
+    """
+    Webhook called by STPA backend after STPA data is updated.
+    Broadcasts WebSocket event to all users viewing the project.
+    """
+    logger.info(
+        f"📡 Webhook: STPA updated for project {data.projectId} "
+        f"by {data.updatedBy}, type: {data.updateType}, analysisId: {data.analysisId}"
+    )
+
+    manager = get_connection_manager()
+
+    await manager.broadcast_to_project(
+        data.projectId,
+        {
+            "type": "stpa:updated",
+            "data": {
+                "projectId": data.projectId,
+                "updatedBy": data.updatedBy,
+                "updateType": data.updateType,
+                "analysisId": data.analysisId,
+            }
+        }
+    )
+
+    logger.info(f"✅ Broadcast stpa:updated to project {data.projectId}")
+
+    return {"success": True, "message": "STPA update broadcasted"}

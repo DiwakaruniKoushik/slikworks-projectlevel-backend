@@ -12,6 +12,8 @@ ENV/
 .env
 .env.local
 .env.backup
+.env.*
+!.env.example
 
 # IDEs
 .vscode/

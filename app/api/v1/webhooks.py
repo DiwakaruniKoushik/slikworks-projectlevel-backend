@@ -56,6 +56,17 @@ class STPAUpdatedWebhook(BaseModel):
         "general",
     ]
     analysisId: Optional[str] = None
+    
+class HARAUpdatedWebhook(BaseModel):
+    projectId:         str
+    updatedBy:         str
+    updateType:        Literal["architecture", "data_setup", "mapping", "general"]
+    haraId:            Optional[str] = None
+    changeType:        Optional[str] = None
+    count:             Optional[int] = None
+    scenarioId:        Optional[str] = None
+    hazardId:          Optional[str] = None
+    sourceHazopStudyId: Optional[str] = None
 
 
 @router.post("/fmea-updated")
@@ -174,3 +185,37 @@ async def stpa_updated_webhook(data: STPAUpdatedWebhook):
     logger.info(f"✅ Broadcast stpa:updated to project {data.projectId}")
 
     return {"success": True, "message": "STPA update broadcasted"}
+
+
+@router.post("/hara-updated")
+async def hara_updated_webhook(data: HARAUpdatedWebhook):
+    logger.info(
+        f"📡 Webhook: HARA updated for project {data.projectId} "
+        f"by {data.updatedBy}, type: {data.updateType}, haraId: {data.haraId}"
+    )
+
+    manager = get_connection_manager()
+
+    broadcast_data: dict = {
+        "projectId":  data.projectId,
+        "updatedBy":  data.updatedBy,
+        "updateType": data.updateType,
+        "haraId":     data.haraId,
+    }
+
+    optional_fields = [
+        "changeType",
+        "count",
+        "scenarioId",
+        "hazardId",
+        "sourceHazopStudyId",
+    ]
+    for field in optional_fields:
+        value = getattr(data, field, None)
+        if value is not None:
+            broadcast_data[field] = value
+
+    await manager.broadcast_to_project(
+        data.projectId,
+        {"type": "hara:updated", "data": broadcast_data},
+    )

@@ -141,7 +141,7 @@ async def hazop_updated_webhook(data: HAZOPUpdatedWebhook):
     ]
     for field in optional_fields:
         value = getattr(data, field, None)
-        if value is not None:
+        if value is not None or field == "changeType":  # include changeType even if null to indicate no changeType
             broadcast_data[field] = value
 
     await manager.broadcast_to_project(

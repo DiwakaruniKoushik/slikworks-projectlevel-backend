@@ -105,43 +105,77 @@ async def verify_supabase_token(authorization: str = Header(None)) -> SupabaseUs
         )
 
 
+# async def get_mongo_user_id(supabase_user: SupabaseUser, db) -> str:
+#     """
+#     Get or create MongoDB user ID from Supabase user
+    
+#     Args:
+#         supabase_user: Authenticated Supabase user
+#         db: MongoDB database instance
+        
+#     Returns:
+#         str: MongoDB user ID
+        
+#     Raises:
+#         HTTPException: If user creation fails
+#     """
+#     # Try to find existing user by Supabase ID
+#     user = await db.users.find_one({"supabaseId": supabase_user.id})
+    
+#     if user:
+#         return str(user["_id"])
+    
+#     # User doesn't exist, create new user
+#     logger.info(f"👤 Creating new MongoDB user for: {supabase_user.email}")
+    
+#     from datetime import datetime
+#     from bson import ObjectId
+    
+#     new_user = {
+#         "supabaseId": supabase_user.id,
+#         "email": supabase_user.email,
+#         "createdAt": datetime.utcnow(),
+#         "updatedAt": datetime.utcnow(),
+#         "privacyPolicyAccepted": False,
+#         "privacyPolicyAcceptedAt": None,
+#     }
+    
+#     result = await db.users.insert_one(new_user)
+    
+#     logger.info(f"✅ New MongoDB user created: {result.inserted_id}")
+    
+#     return str(result.inserted_id)
+
 async def get_mongo_user_id(supabase_user: SupabaseUser, db) -> str:
-    """
-    Get or create MongoDB user ID from Supabase user
-    
-    Args:
-        supabase_user: Authenticated Supabase user
-        db: MongoDB database instance
-        
-    Returns:
-        str: MongoDB user ID
-        
-    Raises:
-        HTTPException: If user creation fails
-    """
-    # Try to find existing user by Supabase ID
+    from datetime import datetime
+
+    # 1. Already fully linked
     user = await db.users.find_one({"supabaseId": supabase_user.id})
-    
     if user:
         return str(user["_id"])
-    
-    # User doesn't exist, create new user
-    logger.info(f"👤 Creating new MongoDB user for: {supabase_user.email}")
-    
-    from datetime import datetime
-    from bson import ObjectId
-    
-    new_user = {
+
+    # 2. Old googleSub user — just stamp supabaseId onto them, data stays intact
+    old_user = await db.users.find_one({
+        "email": supabase_user.email,
+        "supabaseId": {"$exists": False}
+    })
+
+    if old_user:
+        await db.users.update_one(
+            {"_id": old_user["_id"]},
+            {"$set": {"supabaseId": supabase_user.id, "migratedAt": datetime.utcnow()}}
+        )
+        logger.info(f"✅ Linked old user {old_user['_id']} to Supabase {supabase_user.id}")
+        return str(old_user["_id"])
+
+    # 3. Truly new user
+    result = await db.users.insert_one({
         "supabaseId": supabase_user.id,
         "email": supabase_user.email,
         "createdAt": datetime.utcnow(),
         "updatedAt": datetime.utcnow(),
         "privacyPolicyAccepted": False,
         "privacyPolicyAcceptedAt": None,
-    }
-    
-    result = await db.users.insert_one(new_user)
-    
+    })
     logger.info(f"✅ New MongoDB user created: {result.inserted_id}")
-    
     return str(result.inserted_id)

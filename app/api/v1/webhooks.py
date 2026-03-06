@@ -21,6 +21,10 @@ class FMEAUpdatedWebhook(BaseModel):
     projectId: str
     updatedBy: str
 
+class FMEDATemplatesUpdatedWebhook(BaseModel):
+    """Request model for FMEDA templates update webhook - no project scope"""
+    pass
+
 class FMEDAUpdatedWebhook(BaseModel):
     """Request model for FMEDA update webhook"""
     projectId: str
@@ -219,3 +223,17 @@ async def hara_updated_webhook(data: HARAUpdatedWebhook):
         data.projectId,
         {"type": "hara:updated", "data": broadcast_data},
     )
+    
+    
+@router.post("/fmeda-templates-updated")
+async def fmeda_templates_updated_webhook(data: FMEDATemplatesUpdatedWebhook):
+    logger.info("📡 Webhook: FMEDA templates updated - broadcasting globally")
+    manager = get_connection_manager()
+    await manager.broadcast_to_all(
+        {
+            "type": "fmeda:templates_updated",
+            "data": {},
+        },
+    )
+    logger.info("✅ Broadcast fmeda:templates_updated globally")
+    return {"success": True, "message": "FMEDA templates update broadcasted"}

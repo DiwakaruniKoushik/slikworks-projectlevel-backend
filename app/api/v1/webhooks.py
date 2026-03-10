@@ -64,7 +64,7 @@ class STPAUpdatedWebhook(BaseModel):
 class HARAUpdatedWebhook(BaseModel):
     projectId:         str
     updatedBy:         str
-    updateType:        Literal["architecture", "data_setup", "mapping", "general"]
+    updateType:        Literal["architecture", "data_setup", "mapping", "risk_assessment","general"]
     haraId:            Optional[str] = None
     changeType:        Optional[str] = None
     count:             Optional[int] = None
@@ -223,6 +223,8 @@ async def hara_updated_webhook(data: HARAUpdatedWebhook):
         data.projectId,
         {"type": "hara:updated", "data": broadcast_data},
     )
+    
+    return {"success": True, "message": "HARA update broadcasted"}
     
     
 @router.post("/fmeda-templates-updated")

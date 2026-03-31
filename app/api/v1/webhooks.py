@@ -64,13 +64,14 @@ class STPAUpdatedWebhook(BaseModel):
 class HARAUpdatedWebhook(BaseModel):
     projectId:         str
     updatedBy:         str
-    updateType:        Literal["architecture", "data_setup", "mapping", "risk_assessment","hazard_locked","hazard_unlocked","general"]
+    updateType:        Literal["architecture", "data_setup", "mapping", "risk_assessment","hazard_locked","hazard_unlocked","vehicle_information","banner_dismissed", "general"]
     haraId:            Optional[str] = None
     changeType:        Optional[str] = None
     count:             Optional[int] = None
     scenarioId:        Optional[str] = None
     hazardId:          Optional[str] = None
     sourceHazopStudyId: Optional[str] = None
+    bannerType:         Optional[str] = None
 
 
 @router.post("/fmea-updated")
@@ -213,6 +214,7 @@ async def hara_updated_webhook(data: HARAUpdatedWebhook):
         "scenarioId",
         "hazardId",
         "sourceHazopStudyId",
+        "bannerType",
     ]
     for field in optional_fields:
         value = getattr(data, field, None)

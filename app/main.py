@@ -44,19 +44,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration
+# CORS: origins come from settings.CORS_ORIGINS (driven by CORS_ORIGINS env var).
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"https://.*\.vercel\.app",  # Matches ANY Vercel URL
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:3001", 
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:3001",
-        "https://slikworks.app",
-        "https://www.slikworks.app",
-        "https://slikworks-frontend.vercel.app",
-    ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

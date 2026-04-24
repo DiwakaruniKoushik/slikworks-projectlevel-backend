@@ -74,6 +74,28 @@ class HARAUpdatedWebhook(BaseModel):
     bannerType:         Optional[str] = None
 
 
+class ScenarioUpdatedWebhook(BaseModel):
+    """Request model for scenario-generation update webhook."""
+    projectId:  str
+    updatedBy:  str
+    updateType: Literal[
+        "field",
+        "template",
+        "bulk_fill",
+        "fill_from_description",
+        "backfill",
+        "generation_started",
+        "generation_complete",
+        "regenerate",
+        "comment_added",
+        "comment_edited",
+        "comment_deleted",
+    ]
+    batchId:    Optional[str] = None
+    scenarioId: Optional[str] = None
+    commentId:  Optional[str] = None
+
+
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
     logger.info(f"📡 Webhook: FMEA updated for project {data.projectId} by {data.updatedBy}")
@@ -241,3 +263,30 @@ async def fmeda_templates_updated_webhook(data: FMEDATemplatesUpdatedWebhook):
     )
     logger.info("✅ Broadcast fmeda:templates_updated globally")
     return {"success": True, "message": "FMEDA templates update broadcasted"}
+
+
+@router.post("/scenario-updated")
+async def scenario_updated_webhook(data: ScenarioUpdatedWebhook):
+    logger.info(
+        f"📡 Webhook: scenario updated for project {data.projectId} "
+        f"by {data.updatedBy}, type: {data.updateType}, "
+        f"batchId: {data.batchId}, scenarioId: {data.scenarioId}"
+    )
+    manager = get_connection_manager()
+
+    broadcast_data: dict = {
+        "projectId":  data.projectId,
+        "updatedBy":  data.updatedBy,
+        "updateType": data.updateType,
+    }
+    for field in ("batchId", "scenarioId", "commentId"):
+        value = getattr(data, field, None)
+        if value is not None:
+            broadcast_data[field] = value
+
+    await manager.broadcast_to_project(
+        data.projectId,
+        {"type": "scenario:updated", "data": broadcast_data},
+    )
+    logger.info(f"✅ Broadcast scenario:updated to project {data.projectId}")
+    return {"success": True, "message": "Scenario update broadcasted"}

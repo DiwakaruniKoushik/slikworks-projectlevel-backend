@@ -64,7 +64,7 @@ class STPAUpdatedWebhook(BaseModel):
 class HARAUpdatedWebhook(BaseModel):
     projectId:         str
     updatedBy:         str
-    updateType:        Literal["architecture", "data_setup", "mapping", "risk_assessment","hazard_locked","hazard_unlocked","vehicle_information","banner_dismissed", "general"]
+    updateType:        Literal["architecture", "data_setup", "mapping", "risk_assessment","hazard_locked","hazard_unlocked","vehicle_information","banner_dismissed","acceptance_criteria","general"]
     haraId:            Optional[str] = None
     changeType:        Optional[str] = None
     count:             Optional[int] = None

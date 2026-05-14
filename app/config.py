@@ -52,10 +52,26 @@ class Settings(BaseSettings):
             "http://127.0.0.1:3000",
             "http://127.0.0.1:3001",
         ]
+        
+         # Detect environment (Railway sets RAILWAY_ENVIRONMENT automatically)
+        env = (self.RAILWAY_ENVIRONMENT or self.ENVIRONMENT).lower()
+
+        # Production origins — always included when env is production
+        if env == "production":
+            origins.extend([
+                "https://slikworks.app",
+                "https://www.slikworks.app",
+            ])
+
+        # Additional origins from env var (comma-separated)
         custom = os.getenv("CORS_ORIGINS", "")
         if custom:
             origins.extend([o.strip() for o in custom.split(",") if o.strip()])
-        return origins
+
+        # De-duplicate while preserving order
+        seen = set()
+        return [o for o in origins if not (o in seen or seen.add(o))]
+        
 
     CORS_ORIGINS: List[str] = []
 

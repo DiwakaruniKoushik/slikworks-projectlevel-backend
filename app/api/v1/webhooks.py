@@ -90,6 +90,7 @@ class ScenarioUpdatedWebhook(BaseModel):
         "comment_added",
         "comment_edited",
         "comment_deleted",
+        "status_changed", 
     ]
     batchId:    Optional[str] = None
     scenarioId: Optional[str] = None

@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import close_mongo_connection, connect_to_mongo
-from app.api.v1 import invitations, projects, members, users, websocket, webhooks
+from app.api.v1 import invitations, projects, members, users, websocket, webhooks, admin
 
 # Configure logging
 logging.basicConfig(
@@ -62,6 +62,7 @@ app.include_router(websocket.router, prefix="/api/v1/projects", tags=["websocket
 app.include_router(invitations.router, prefix="/api/v1/invitations", tags=["invitations"])
 app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["webhooks"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
+app.include_router(admin.router, prefix="/api/v1", tags=["admin"])
 
 @app.get("/")
 async def root():

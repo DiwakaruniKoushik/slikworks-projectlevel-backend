@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "")
 
     # ==========================================================================
+    # ADMIN CONFIGURATION
+    # ==========================================================================
+    ADMIN_EMAILS: str = os.getenv("ADMIN_EMAILS", "")
+    
+    # ==========================================================================
     # CORS ORIGINS
     # Set CORS_ORIGINS env var as comma-separated list for production/preview.
     # ==========================================================================

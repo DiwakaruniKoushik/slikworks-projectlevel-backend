@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from app.db import get_database
 from app.config import settings
 from app.middleware.auth import SupabaseUser, verify_supabase_token
+from app.api.v1.websocket import get_connection_manager
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +156,7 @@ async def list_feature_access(
 # ── Admin: update emails for a feature ────────────────────────────────────────
  
 @router.patch("/admin/feature-access/{feature}")
+@router.patch("/admin/feature-access/{feature}")
 async def update_feature_access(
     feature: str,
     data:    FeatureAccessUpdate,
@@ -162,16 +164,22 @@ async def update_feature_access(
 ):
     """Update the email allowlist for a feature. Admin only."""
     logger.info(f"🔵 PATCH /admin/feature-access/{feature} — Admin: {user.email}")
- 
+
     if feature not in FEATURES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unknown feature: {feature}. Valid: {FEATURES}",
         )
- 
+
     db = get_database()
+
+    # Get old email list before updating
+    old_doc = await db.feature_access.find_one({"feature": feature})
+    old_emails = set(e.lower().strip() for e in (old_doc or {}).get("emails", []))
+
     cleaned_emails = sorted(set(e.lower().strip() for e in data.emails if e.strip()))
- 
+    new_emails = set(cleaned_emails)
+
     await db.feature_access.update_one(
         {"feature": feature},
         {"$set": {
@@ -182,9 +190,20 @@ async def update_feature_access(
         }},
         upsert=True,
     )
- 
+
     logger.info(f"✅ Feature access updated: {feature} → {len(cleaned_emails)} emails")
- 
+
+    # Notify only affected users (added or removed)
+    affected = old_emails.symmetric_difference(new_emails)
+    if affected:
+        manager = get_connection_manager()
+        for email in affected:
+            await manager.send_to_user(email, {
+                "type": "feature_access:updated",
+                "data": {"feature": feature, "updatedBy": user.email},
+            })
+        logger.info(f"📡 Notified {len(affected)} affected user(s): {affected}")
+
     return {
         "success": True,
         "feature": feature,

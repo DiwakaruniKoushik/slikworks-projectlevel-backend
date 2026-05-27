@@ -86,6 +86,23 @@ class ConnectionManager:
         del self.connection_info[websocket]
         
         logger.info(f"👋 WebSocket disconnected: {user_email} left project {project_id}")
+        
+    async def send_to_user(self, email: str, message: dict):
+        """Send a message to all connections beloging to a specific user email."""
+        email_lower = email.lower().strip()
+        message_json = json.dumps(message)
+        failed = []
+        
+        for ws, info in self.connection_info.items():
+            if info.get("user_email", "").lower().strip() == email_lower:
+                try:
+                    await ws.send_text(message_json)
+                except Exception as e:
+                    logger.error(f"Failed to send to {email_lower}: {e}")
+                    failed.append(ws)
+                    
+        for ws in failed:
+            self.disconnect(ws)
     
     async def broadcast_to_project(self, project_id: str, message: dict, exclude: WebSocket = None):
         """

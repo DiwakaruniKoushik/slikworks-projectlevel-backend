@@ -17,10 +17,23 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 class FMEAUpdatedWebhook(BaseModel):
-    """Request model for FMEA update webhook"""
-    projectId: str
-    updatedBy: str
-
+    """
+    Request model for FMEA update webhook.
+    ...
+    """
+    projectId:  str
+    updatedBy:  str
+    fmeaId:     Optional[str] = None
+    updateType: Optional[Literal[
+        "form_sheet",
+        "form_sheet_partial",   # ← ADD THIS — streamed per-component updates
+        "effects",
+        "architecture",
+        "assumptions",
+        "fmea_lifecycle",
+        "general",
+    ]] = "general"
+    metadata:   Optional[dict] = None
 class FMEDATemplatesUpdatedWebhook(BaseModel):
     """Request model for FMEDA templates update webhook - no project scope"""
     pass
@@ -99,21 +112,39 @@ class ScenarioUpdatedWebhook(BaseModel):
 
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
-    logger.info(f"📡 Webhook: FMEA updated for project {data.projectId} by {data.updatedBy}")
+    logger.info(
+        f"📡 Webhook: FMEA updated for project {data.projectId} "
+        f"by {data.updatedBy}, type: {data.updateType}, fmeaId: {data.fmeaId}"
+    )
+ 
     manager = get_connection_manager()
+ 
+    broadcast_data: dict = {
+        "projectId":  data.projectId,
+        "updatedBy":  data.updatedBy,
+        "updateType": data.updateType,
+        "fmeaId":     data.fmeaId,
+    }
+ 
+    # Flatten metadata into the broadcast payload so frontend WebSocket
+    # listeners can read fields at top level (e.g. event.data.changeType
+    # instead of event.data.metadata.changeType). Mirrors how HARA forwards
+    # changeType/count/etc.
+    if data.metadata:
+        for key, value in data.metadata.items():
+            if value is not None and key not in broadcast_data:
+                broadcast_data[key] = value
+ 
     await manager.broadcast_to_project(
         data.projectId,
         {
             "type": "fmea:updated",
-            "data": {
-                "projectId": data.projectId,
-                "updatedBy": data.updatedBy,
-            },
+            "data": broadcast_data,
         },
     )
+ 
     logger.info(f"✅ Broadcast fmea:updated to project {data.projectId}")
     return {"success": True, "message": "FMEA update broadcasted"}
-
 
 @router.post("/fmeda-updated")
 async def fmeda_updated_webhook(data: FMEDAUpdatedWebhook):

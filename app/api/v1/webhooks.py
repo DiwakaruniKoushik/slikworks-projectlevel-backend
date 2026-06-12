@@ -97,6 +97,14 @@ class ScenarioUpdatedWebhook(BaseModel):
     commentId:  Optional[str] = None
 
 
+class FTAUpdatedWebhook(BaseModel):
+    """Request model for FTA update webhook"""
+    projectId: str
+    updatedBy: str
+    updateType: Literal["architecture", "hazards", "tree", "general"]
+    analysisId: Optional[str] = None
+
+
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
     logger.info(f"📡 Webhook: FMEA updated for project {data.projectId} by {data.updatedBy}")
@@ -291,3 +299,26 @@ async def scenario_updated_webhook(data: ScenarioUpdatedWebhook):
     )
     logger.info(f"✅ Broadcast scenario:updated to project {data.projectId}")
     return {"success": True, "message": "Scenario update broadcasted"}
+
+
+@router.post("/fta-updated")
+async def fta_updated_webhook(data: FTAUpdatedWebhook):
+    logger.info(
+        f"📡 Webhook: FTA updated for project {data.projectId} "
+        f"by {data.updatedBy}, type: {data.updateType}, analysisId: {data.analysisId}"
+    )
+    manager = get_connection_manager()
+    await manager.broadcast_to_project(
+        data.projectId,
+        {
+            "type": "fta:updated",
+            "data": {
+                "projectId": data.projectId,
+                "updatedBy": data.updatedBy,
+                "updateType": data.updateType,
+                "analysisId": data.analysisId,
+            },
+        },
+    )
+    logger.info(f"✅ Broadcast fta:updated to project {data.projectId}")
+    return {"success": True, "message": "FTA update broadcasted"}

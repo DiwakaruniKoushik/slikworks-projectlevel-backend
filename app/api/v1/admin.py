@@ -28,8 +28,17 @@ router = APIRouter()
 
 #------ Features -------
 
+# Order matters — drives the order shown in the admin UI.
 FEATURES = [
-    "hara", "fmea", "fmeda", "hazop", "scenario_generation", "stpa", "requirements",
+    "hara",
+    "fmea",
+    "fmeda",
+    "hazop",
+    "scenario_generation",
+    "stpa",
+    "fta",
+    "requirements",
+    "verification_review",
 ]
 
 FEATURE_LABELS = {
@@ -37,9 +46,11 @@ FEATURE_LABELS = {
     "fmea":                "FMEA",
     "fmeda":               "FMEDA",
     "stpa":                "STPA",
+    "fta":                 "FTA",
     "hazop":               "HAZOP",
     "scenario_generation": "Scenario Generation",
     "requirements":        "Requirements",
+    "verification_review": "Verification Review",
 }
 
 #------ Admin Check ------
@@ -83,9 +94,11 @@ class MyAccessResponse(BaseModel):
     fmea:                bool = False
     fmeda:               bool = False
     stpa:                bool = False
+    fta:                 bool = False
     hazop:               bool = False
     scenarioGeneration:  bool = False
     requirements:        bool = False
+    verificationReview:  bool = False
     isAdmin:             bool = False
  
  
@@ -120,9 +133,11 @@ async def get_my_access(
         fmea=result.get("fmea", False),
         fmeda=result.get("fmeda", False),
         stpa=result.get("stpa", False),
+        fta=result.get("fta", False),
         hazop=result.get("hazop", False),
         scenarioGeneration=result.get("scenario_generation", False),
         requirements=result.get("requirements", False),
+        verificationReview=result.get("verification_review", False),
         isAdmin=is_admin,
     )
  
@@ -235,6 +250,9 @@ async def seed_from_env(
         "hazop":               "NEXT_PUBLIC_HAZOP_EMAILS",
         "scenario_generation": "NEXT_PUBLIC_SCENARIO_GENERATION_EMAILS",
         "requirements":        "NEXT_PUBLIC_REQUIREMENTS_EMAILS",
+        # fta and verification_review intentionally not in env_map — both
+        # features post-date the env-var era; they were always DB-backed.
+        # No env var exists to seed from. Admins grant access via the UI.
     }
  
     seeded = 0

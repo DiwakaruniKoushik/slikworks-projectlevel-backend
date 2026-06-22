@@ -118,6 +118,48 @@ class FTAUpdatedWebhook(BaseModel):
     analysisId: Optional[str] = None
 
 
+class VerificationReviewUpdatedWebhook(BaseModel):
+    """
+    Request model for verification-review update webhook.
+
+    Fired by the verification backend after any mutation to a verification
+    review or its results. The project-level backend broadcasts the event
+    to all WebSocket clients in the project's room as
+    `verification_review:updated`, and frontend clients refetch.
+
+    updateType taxonomy is the union of every mutation kind. Frontend
+    handlers can filter on it; unknown values are treated as "general".
+    """
+    projectId:   str
+    reviewId:    str
+    updatedBy:   str
+    updateType:  Literal[
+        "started",
+        "completed",
+        "uncompleted",
+        "rename",
+        "question_added",
+        "question_updated",
+        "question_deleted",
+        "question_regenerated",
+        "row_regenerated",
+        "override_applied",
+        "override_cleared",
+        "job_progress",
+        "general",
+    ]
+    # Optional metadata for finer-grained frontend filtering. All optional
+    # because not every mutation kind needs them.
+    changeType:  Optional[str] = None
+    questionId:  Optional[str] = None
+    criterionId: Optional[str] = None
+    rowKey:      Optional[str] = None
+    jobId:       Optional[str] = None
+    jobKind:     Optional[str] = None
+    jobStatus:   Optional[str] = None
+    verdict:     Optional[str] = None
+
+
 @router.post("/fmea-updated")
 async def fmea_updated_webhook(data: FMEAUpdatedWebhook):
     logger.info(
@@ -353,3 +395,48 @@ async def fta_updated_webhook(data: FTAUpdatedWebhook):
     )
     logger.info(f"✅ Broadcast fta:updated to project {data.projectId}")
     return {"success": True, "message": "FTA update broadcasted"}
+
+
+@router.post("/verification-review-updated")
+async def verification_review_updated_webhook(data: VerificationReviewUpdatedWebhook):
+    """
+    Webhook called by the verification-review backend after any mutation
+    to a verification review or its results. Broadcasts a
+    `verification_review:updated` event to every WebSocket client in the
+    affected project's room. Frontend clients viewing that review refetch
+    on receipt.
+    """
+    logger.info(
+        f"📡 Webhook: verification review updated for project {data.projectId} "
+        f"review {data.reviewId} by {data.updatedBy}, type: {data.updateType}"
+    )
+    manager = get_connection_manager()
+
+    broadcast_data: dict = {
+        "projectId":  data.projectId,
+        "reviewId":   data.reviewId,
+        "updatedBy":  data.updatedBy,
+        "updateType": data.updateType,
+    }
+
+    optional_fields = [
+        "changeType",
+        "questionId",
+        "criterionId",
+        "rowKey",
+        "jobId",
+        "jobKind",
+        "jobStatus",
+        "verdict",
+    ]
+    for field in optional_fields:
+        value = getattr(data, field, None)
+        if value is not None:
+            broadcast_data[field] = value
+
+    await manager.broadcast_to_project(
+        data.projectId,
+        {"type": "verification_review:updated", "data": broadcast_data},
+    )
+    logger.info(f"✅ Broadcast verification_review:updated to project {data.projectId}")
+    return {"success": True, "message": "Verification review update broadcasted"}

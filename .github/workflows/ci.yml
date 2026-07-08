@@ -1,0 +1,86 @@
+# .github/workflows/ci.yml
+
+name: CI
+
+on:
+  push:
+    branches: [main, feature/collaboration]
+  pull_request:
+    branches: [main, feature/collaboration]
+
+# Cancel superseded runs on the same ref (saves minutes on rapid pushes).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Fast tier: everything except security ────────────────────────────────
+  # Includes the Docker-backed integration tier (testcontainers spins up
+  # mongo:7.0 itself — no services: block needed). ubuntu-latest has Docker
+  # preinstalled and running.
+  fast:
+    name: fast (unit + integration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-test.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-test.txt
+
+      - name: Run fast suite (not security)
+        run: |
+          pytest -m "not security" \
+            --cov=app --cov-branch \
+            --cov-report=term-missing \
+            --cov-report=xml
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-fast
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  # ── Security tier: authn/authz specs + auth-tier units ────────────────────
+  # Mixed: bug #1 specs are Docker-free (respx); bug #2 spec is DB-backed
+  # (needs the mongo container). Docker is present on the runner regardless,
+  # so both run in one job.
+  security:
+    name: security (red specs + auth)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-test.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-test.txt
+
+      - name: Run security suite
+        # No coverage gating here — the security job asserts BEHAVIOR (401/200
+        # acceptance criteria + strict xfails), not coverage. The fast job owns
+        # the coverage number.
+        run: pytest -m security

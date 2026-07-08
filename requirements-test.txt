@@ -1,0 +1,24 @@
+# requirements-test.txt
+#
+# Test-only deps. Installed alongside requirements.txt in both CI jobs.
+# Do NOT pin runtime deps here — they live in requirements.txt and are
+# imported by the app. This file is purely the test harness.
+#
+# Version choices carried over from the proven HAZOP harness:
+#   - pytest-asyncio <0.25 : 0.25+ changed event-loop/fixture scoping in a
+#     way that broke the session-scoped container + per-test db pattern.
+#   - respx 0.22           : matches httpx 0.28.x (runtime pins httpx==0.28.1).
+#     respx patches httpx's transport, so it must track the httpx line.
+#   - testcontainers[mongodb] : spins up mongo:7.0 for the integration tier.
+
+pytest==8.3.4
+pytest-asyncio>=0.23,<0.25
+pytest-cov>=5.0.0,<7.0.0
+
+# httpx transport mocking for the auth-tier unit tests (Supabase /auth/v1/user).
+# Must stay aligned with the runtime httpx==0.28.1 pin.
+respx==0.22.0
+
+# MongoDB testcontainer for the integration tier. Pulls mongo:7.0 at runtime;
+# requires a running Docker daemon (present on GH Actions ubuntu runners).
+testcontainers[mongodb]>=4.8,<5.0

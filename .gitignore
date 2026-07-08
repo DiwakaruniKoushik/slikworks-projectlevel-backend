@@ -27,3 +27,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Coverage & pytest
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.pytest_cache/

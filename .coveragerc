@@ -1,0 +1,24 @@
+# .coveragerc
+
+[run]
+branch = True
+source = app
+omit =
+    app/main.py
+    app/**/__init__.py
+    tests/*
+    */site-packages/*
+
+[report]
+show_missing = True
+skip_covered = False
+# Fail-under intentionally unset for now — same as HAZOP's first pass. We
+# establish the baseline %, triage the gaps, THEN set a floor so it can't
+# regress. Setting it before the baseline exists just fails CI on day one.
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+    raise NotImplementedError
+
+[html]
+directory = htmlcov
